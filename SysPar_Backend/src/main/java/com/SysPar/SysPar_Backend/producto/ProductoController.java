@@ -51,11 +51,16 @@ public class ProductoController {
 	}
 
 	@DeleteMapping("/{id}")
-	public ResponseEntity<Void> eliminar(@PathVariable Long id) {
+	public ResponseEntity<String> eliminar(@PathVariable Long id) {
 		if (!repository.existsById(id)) {
 			return ResponseEntity.notFound().build();
 		}
-		repository.deleteById(id);
+		try {
+			repository.deleteById(id);
+		} catch (org.springframework.dao.DataIntegrityViolationException e) {
+			return ResponseEntity.status(HttpStatus.CONFLICT)
+					.body("El producto tiene separados asociados y no se puede eliminar");
+		}
 		return ResponseEntity.noContent().build();
 	}
 }
