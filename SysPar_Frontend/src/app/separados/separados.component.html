@@ -1,0 +1,121 @@
+<h1>Separados</h1>
+
+@if (error) {
+  <div class="error">{{ error }}</div>
+}
+
+<form class="card form" (ngSubmit)="guardar()">
+  <h2>{{ editandoId !== null ? 'Editar separado' : 'Nuevo separado' }}</h2>
+
+  <div class="fila">
+    <label class="ancho">
+      Producto
+      <select name="producto" [(ngModel)]="form.productoId" required>
+        <option [ngValue]="null" disabled>Selecciona un producto</option>
+        @for (p of productos; track p.id) {
+          <option [ngValue]="p.id">
+            {{ p.nombre }} ({{ p.categoria === 'BICICLETA' ? 'Bicicleta' : 'Repuesto' }}) - {{ p.valor | currency: 'USD' : 'symbol' : '1.0-2' }}
+          </option>
+        }
+      </select>
+    </label>
+  </div>
+
+  <div class="fila">
+    <label>
+      Nombre del comprador
+      <input name="nombre" [(ngModel)]="form.nombreComprador" required />
+    </label>
+    <label>
+      Tipo de identificación
+      <select name="tipo" [(ngModel)]="form.tipoIdentificacion">
+        @for (t of tipos; track t.valor) {
+          <option [value]="t.valor">{{ t.etiqueta }}</option>
+        }
+      </select>
+    </label>
+    <label>
+      Número de identificación
+      <input name="identificacion" [(ngModel)]="form.identificacion" required />
+    </label>
+  </div>
+
+  <div class="fila">
+    <label>
+      Dirección
+      <input name="direccion" [(ngModel)]="form.direccion" required />
+    </label>
+    <label>
+      Teléfono
+      <input name="telefono" type="tel" [(ngModel)]="form.telefono" required />
+    </label>
+  </div>
+
+  <div class="fila">
+    <label class="ancho">
+      Características extra
+      <textarea name="caracteristicas" rows="3" [(ngModel)]="form.caracteristicas"
+        placeholder="Color, talla, observaciones..."></textarea>
+    </label>
+  </div>
+
+  <div class="fila">
+    <label>
+      Abono
+      <input name="abono" type="number" min="0" step="any" [(ngModel)]="form.abono" required />
+    </label>
+    <div class="resumen">
+      <span>Valor: <b>{{ (productoSeleccionado?.valor ?? 0) | currency: 'USD' : 'symbol' : '1.0-2' }}</b></span>
+      <span>Saldo pendiente: <b>{{ saldo | currency: 'USD' : 'symbol' : '1.0-2' }}</b></span>
+    </div>
+  </div>
+
+  <div class="acciones">
+    <button type="submit" class="primario">{{ editandoId !== null ? 'Actualizar' : 'Crear separado' }}</button>
+    @if (editandoId !== null) {
+      <button type="button" (click)="cancelar()">Cancelar</button>
+    }
+  </div>
+</form>
+
+<div class="card">
+  <table>
+    <thead>
+      <tr>
+        <th>Fecha</th>
+        <th>Comprador</th>
+        <th>Identificación</th>
+        <th>Teléfono</th>
+        <th>Producto</th>
+        <th class="der">Valor</th>
+        <th class="der">Abono</th>
+        <th class="der">Saldo</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (s of separados; track s.id) {
+        <tr>
+          <td>{{ s.fecha | date: 'dd/MM/yyyy' }}</td>
+          <td>
+            {{ s.nombreComprador }}
+            <div class="sub">{{ s.direccion }}</div>
+            @if (s.caracteristicas) { <div class="sub">{{ s.caracteristicas }}</div> }
+          </td>
+          <td>{{ s.tipoIdentificacion }} {{ s.identificacion }}</td>
+          <td>{{ s.telefono }}</td>
+          <td>{{ s.producto.nombre }}</td>
+          <td class="der">{{ s.valorTotal | currency: 'USD' : 'symbol' : '1.0-2' }}</td>
+          <td class="der">{{ s.abono | currency: 'USD' : 'symbol' : '1.0-2' }}</td>
+          <td class="der">{{ s.valorTotal - s.abono | currency: 'USD' : 'symbol' : '1.0-2' }}</td>
+          <td class="der">
+            <button (click)="editar(s)">Editar</button>
+            <button class="peligro" (click)="eliminar(s)">Eliminar</button>
+          </td>
+        </tr>
+      } @empty {
+        <tr><td colspan="9" class="vacio">No hay separados registrados</td></tr>
+      }
+    </tbody>
+  </table>
+</div>

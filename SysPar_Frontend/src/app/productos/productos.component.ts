@@ -1,5 +1,6 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { CurrencyPipe } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { Categoria, Producto, ProductoService } from './producto.service';
 
@@ -74,7 +75,8 @@ export class ProductosComponent implements OnInit {
     if (p.id == null || !confirm(`¿Eliminar "${p.nombre}"?`)) return;
     this.service.eliminar(p.id).subscribe({
       next: () => this.cargar(),
-      error: () => (this.error = 'No se pudo eliminar el producto'),
+      error: (e: HttpErrorResponse) =>
+        (this.error = e.status === 409 && typeof e.error === 'string' ? e.error : 'No se pudo eliminar el producto'),
     });
   }
 }
