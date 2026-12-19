@@ -1,0 +1,17 @@
+h1 { margin: 0 0 1rem; font-size: 1.6rem; }
+h2 { margin: 0 0 .75rem; font-size: 1.1rem; }
+.card { background: #fff; border-radius: 10px; padding: 1.25rem; margin-bottom: 1.25rem; box-shadow: 0 1px 3px rgba(0,0,0,.1); }
+.fila { display: flex; gap: 1rem; flex-wrap: wrap; }
+label { display: flex; flex-direction: column; font-size: .85rem; color: #475569; gap: .25rem; flex: 1; min-width: 160px; }
+input, select { padding: .5rem; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 1rem; }
+.acciones { margin-top: 1rem; display: flex; gap: .5rem; }
+button { padding: .45rem .9rem; border: 1px solid #cbd5e1; background: #f8fafc; border-radius: 6px; cursor: pointer; }
+button.primario { background: #2563eb; border-color: #2563eb; color: #fff; }
+button.peligro { color: #dc2626; border-color: #fecaca; margin-left: .35rem; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: .65rem .5rem; border-bottom: 1px solid #e2e8f0; text-align: left; }
+.der { text-align: right; }
+.vacio { text-align: center; color: #94a3b8; padding: 1.5rem; }
+.tag { padding: .15rem .6rem; border-radius: 999px; background: #dbeafe; color: #1d4ed8; font-size: .8rem; }
+.tag.rep { background: #fef3c7; color: #b45309; }
+.error { background: #fee2e2; color: #b91c1c; padding: .75rem 1rem; border-radius: 6px; margin-bottom: 1rem; }

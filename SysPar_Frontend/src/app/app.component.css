@@ -1,0 +1,7 @@
+.layout { display: flex; min-height: 100vh; }
+.sidebar { width: 230px; background: #0f172a; color: #e2e8f0; padding: 1.25rem 0; flex-shrink: 0; }
+.logo { font-size: 1.4rem; font-weight: 700; padding: 0 1.25rem 1.25rem; }
+nav a { display: block; padding: .75rem 1.25rem; color: #cbd5e1; text-decoration: none; border-left: 3px solid transparent; }
+nav a:hover { background: #1e293b; }
+nav a.activo { background: #1e293b; color: #fff; border-left-color: #3b82f6; }
+.contenido { flex: 1; padding: 2rem; background: #f1f5f9; }
