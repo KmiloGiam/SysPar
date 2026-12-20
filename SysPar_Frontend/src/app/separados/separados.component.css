@@ -16,3 +16,15 @@ th, td { padding: .65rem .5rem; border-bottom: 1px solid #e2e8f0; text-align: le
 .sub { font-size: .8rem; color: #64748b; }
 .vacio { text-align: center; color: #94a3b8; padding: 1.5rem; }
 .error { background: #fee2e2; color: #b91c1c; padding: .75rem 1rem; border-radius: 6px; margin-bottom: 1rem; }
+.bloque-productos { border: 1px solid #e2e8f0; border-radius: 8px; padding: 1rem; margin-bottom: 1rem; background: #f8fafc; }
+.lista-productos { max-height: 180px; overflow-y: auto; margin-top: .75rem; display: flex; flex-direction: column; gap: .4rem; }
+.item-producto, .item-carrito { display: flex; justify-content: space-between; align-items: center; gap: .75rem; background: #fff; padding: .5rem .75rem; border-radius: 6px; border: 1px solid #e2e8f0; }
+.tag { margin-left: .4rem; padding: .1rem .5rem; border-radius: 999px; background: #dbeafe; color: #1d4ed8; font-size: .75rem; }
+.tag.rep { background: #fef3c7; color: #b45309; }
+.precio { margin-left: .5rem; color: #475569; font-size: .9rem; }
+.carrito { margin-top: 1rem; padding-top: .75rem; border-top: 1px solid #cbd5e1; display: flex; flex-direction: column; gap: .4rem; }
+.carrito-titulo { display: flex; justify-content: space-between; margin-bottom: .25rem; }
+.controles-carrito { display: flex; align-items: center; gap: .4rem; }
+.cant { min-width: 1.5rem; text-align: center; font-weight: 600; }
+.subtotal { min-width: 85px; text-align: right; font-weight: 600; }
+.vacio-mini { text-align: center; color: #94a3b8; padding: .6rem; font-size: .9rem; }

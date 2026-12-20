@@ -2,13 +2,14 @@ import { Component, OnInit, inject } from '@angular/core';
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
+import { MilesDirective } from '../shared/miles.directive';
 import { Producto, ProductoService } from '../productos/producto.service';
-import { Separado, SeparadoRequest, SeparadoService, TipoIdentificacion } from './separado.service';
+import { Separado, SeparadoItem, SeparadoService, TipoIdentificacion } from './separado.service';
 
 @Component({
   selector: 'app-separados',
   standalone: true,
-  imports: [FormsModule, CurrencyPipe, DatePipe],
+  imports: [FormsModule, CurrencyPipe, DatePipe, MilesDirective],
   templateUrl: './separados.component.html',
   styleUrl: './separados.component.css',
 })
@@ -18,9 +19,11 @@ export class SeparadosComponent implements OnInit {
 
   separados: Separado[] = [];
   productos: Producto[] = [];
+  busquedaProducto = '';
+  carrito: SeparadoItem[] = [];
   error = '';
   editandoId: number | null = null;
-  form: SeparadoRequest = this.vacio();
+  form = this.vacio();
 
   tipos: { valor: TipoIdentificacion; etiqueta: string }[] = [
     { valor: 'CC', etiqueta: 'CC - Cédula de ciudadanía' },
@@ -39,25 +42,59 @@ export class SeparadosComponent implements OnInit {
     this.cargar();
   }
 
-  private vacio(): SeparadoRequest {
+  private vacio() {
     return {
-      productoId: null,
       nombreComprador: '',
-      tipoIdentificacion: 'CC',
+      tipoIdentificacion: 'CC' as TipoIdentificacion,
       identificacion: '',
       direccion: '',
       telefono: '',
       caracteristicas: '',
-      abono: 0,
+      abono: null as number | null,
     };
   }
 
-  get productoSeleccionado(): Producto | undefined {
-    return this.productos.find((p) => p.id === Number(this.form.productoId));
+  get productosFiltrados(): Producto[] {
+    const q = this.busquedaProducto.trim().toLowerCase();
+    if (!q) return [];
+    return this.productos.filter((p) => p.nombre.toLowerCase().includes(q)).slice(0, 3);
+  }
+
+  agregarAlCarrito(p: Producto) {
+    if (p.id == null) return;
+    const existente = this.carrito.find((i) => i.producto.id === p.id);
+    if (existente) {
+      existente.cantidad += 1;
+    } else {
+      this.carrito.push({ producto: p, cantidad: 1, valorUnitario: p.valor });
+    }
+    this.busquedaProducto = '';
+    this.error = '';
+  }
+
+  cambiarCantidad(item: SeparadoItem, delta: number) {
+    const nueva = item.cantidad + delta;
+    if (nueva <= 0) {
+      this.quitarDelCarrito(item);
+      return;
+    }
+    item.cantidad = nueva;
+  }
+
+  quitarDelCarrito(item: SeparadoItem) {
+    this.carrito = this.carrito.filter((i) => i.producto.id !== item.producto.id);
+  }
+
+  get valorTotal(): number {
+    return this.carrito.reduce((acc, i) => acc + i.valorUnitario * i.cantidad, 0);
   }
 
   get saldo(): number {
-    return (this.productoSeleccionado?.valor ?? 0) - (this.form.abono || 0);
+    return this.valorTotal - (this.form.abono || 0);
+  }
+
+  get ultimoSeparado(): Separado | null {
+    return this.separados.reduce<Separado | null>((ult, s) => (!ult || s.id > ult.id ? s : ult), null);
   }
 
   cargar() {
@@ -69,14 +106,22 @@ export class SeparadosComponent implements OnInit {
 
   guardar() {
     const f = this.form;
+    if (this.carrito.length === 0) {
+      this.error = 'Añade al menos un producto al carrito';
+      return;
+    }
     if (
-      !f.productoId || !f.nombreComprador.trim() || !f.identificacion.trim() ||
-      !f.direccion.trim() || !f.telefono.trim() || f.abono == null || f.abono < 0
+      !f.nombreComprador.trim() || !f.identificacion.trim() ||
+      !f.direccion.trim() || !f.telefono.trim() || (f.abono != null && f.abono < 0)
     ) {
       this.error = 'Completa todos los campos obligatorios';
       return;
     }
-    const body = { ...f, productoId: Number(f.productoId) };
+    const body = {
+      ...f,
+      abono: f.abono ?? 0,
+      items: this.carrito.map((i) => ({ productoId: i.producto.id!, cantidad: i.cantidad })),
+    };
     const op =
       this.editandoId !== null
         ? this.service.editar(this.editandoId, body)
@@ -93,8 +138,8 @@ export class SeparadosComponent implements OnInit {
 
   editar(s: Separado) {
     this.editandoId = s.id;
+    this.carrito = s.items.map((i) => ({ ...i }));
     this.form = {
-      productoId: s.producto.id ?? null,
       nombreComprador: s.nombreComprador,
       tipoIdentificacion: s.tipoIdentificacion,
       identificacion: s.identificacion,
@@ -108,6 +153,8 @@ export class SeparadosComponent implements OnInit {
 
   cancelar() {
     this.editandoId = null;
+    this.carrito = [];
+    this.busquedaProducto = '';
     this.form = this.vacio();
     this.error = '';
   }

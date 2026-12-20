@@ -7,18 +7,57 @@
 <form class="card form" (ngSubmit)="guardar()">
   <h2>{{ editandoId !== null ? 'Editar separado' : 'Nuevo separado' }}</h2>
 
-  <div class="fila">
+  <div class="bloque-productos">
     <label class="ancho">
-      Producto
-      <select name="producto" [(ngModel)]="form.productoId" required>
-        <option [ngValue]="null" disabled>Selecciona un producto</option>
-        @for (p of productos; track p.id) {
-          <option [ngValue]="p.id">
-            {{ p.nombre }} ({{ p.categoria === 'BICICLETA' ? 'Bicicleta' : 'Repuesto' }}) - {{ p.valor | currency: 'USD' : 'symbol' : '1.0-2' }}
-          </option>
-        }
-      </select>
+      Buscar producto por nombre
+      <input name="busquedaProducto" [(ngModel)]="busquedaProducto"
+        placeholder="Escribe el nombre de la bicicleta o repuesto..." autocomplete="off" />
     </label>
+
+    @if (busquedaProducto.trim()) {
+      <div class="lista-productos">
+        @for (p of productosFiltrados; track p.id) {
+          <div class="item-producto">
+            <div>
+              <b>{{ p.nombre }}</b>
+              <span class="tag" [class.rep]="p.categoria === 'REPUESTO'">
+                {{ p.categoria === 'BICICLETA' ? 'Bicicleta' : 'Repuesto' }}
+              </span>
+              <span class="precio">{{ p.valor | currency: 'USD' : 'symbol' : '1.0-2' }}</span>
+            </div>
+            <button type="button" class="primario" (click)="agregarAlCarrito(p)">+ Añadir al carrito</button>
+          </div>
+        } @empty {
+          <div class="vacio-mini">No hay productos que coincidan</div>
+        }
+      </div>
+    }
+
+    <div class="carrito">
+      <div class="carrito-titulo">
+        <b>Carrito del separado ({{ carrito.length }})</b>
+        <span>Total: <b>{{ valorTotal | currency: 'USD' : 'symbol' : '1.0-2' }}</b></span>
+      </div>
+      @if (carrito.length === 0) {
+        <div class="vacio-mini">Aún no has añadido productos</div>
+      } @else {
+        @for (item of carrito; track item.producto.id) {
+          <div class="item-carrito">
+            <div>
+              <b>{{ item.producto.nombre }}</b>
+              <span class="sub"> · {{ item.valorUnitario | currency: 'USD' : 'symbol' : '1.0-2' }} c/u</span>
+            </div>
+            <div class="controles-carrito">
+              <button type="button" (click)="cambiarCantidad(item, -1)">-</button>
+              <span class="cant">{{ item.cantidad }}</span>
+              <button type="button" (click)="cambiarCantidad(item, 1)">+</button>
+              <span class="subtotal">{{ item.valorUnitario * item.cantidad | currency: 'USD' : 'symbol' : '1.0-2' }}</span>
+              <button type="button" class="peligro" (click)="quitarDelCarrito(item)">Quitar</button>
+            </div>
+          </div>
+        }
+      }
+    </div>
   </div>
 
   <div class="fila">
@@ -61,11 +100,11 @@
 
   <div class="fila">
     <label>
-      Abono
-      <input name="abono" type="number" min="0" step="any" [(ngModel)]="form.abono" required />
+      {{ editandoId !== null ? 'Abonado (usa "Buscar separado" para abonar más)' : 'Abono inicial' }}
+      <input name="abono" type="text" inputmode="numeric" appMiles placeholder="Ej: 100.000" [(ngModel)]="form.abono" [disabled]="editandoId !== null" />
     </label>
     <div class="resumen">
-      <span>Valor: <b>{{ (productoSeleccionado?.valor ?? 0) | currency: 'USD' : 'symbol' : '1.0-2' }}</b></span>
+      <span>Total venta: <b>{{ valorTotal | currency: 'USD' : 'symbol' : '1.0-2' }}</b></span>
       <span>Saldo pendiente: <b>{{ saldo | currency: 'USD' : 'symbol' : '1.0-2' }}</b></span>
     </div>
   </div>
@@ -79,6 +118,7 @@
 </form>
 
 <div class="card">
+  <h2>Último separado registrado</h2>
   <table>
     <thead>
       <tr>
@@ -86,7 +126,7 @@
         <th>Comprador</th>
         <th>Identificación</th>
         <th>Teléfono</th>
-        <th>Producto</th>
+        <th>Productos</th>
         <th class="der">Valor</th>
         <th class="der">Abono</th>
         <th class="der">Saldo</th>
@@ -94,7 +134,7 @@
       </tr>
     </thead>
     <tbody>
-      @for (s of separados; track s.id) {
+      @if (ultimoSeparado; as s) {
         <tr>
           <td>{{ s.fecha | date: 'dd/MM/yyyy' }}</td>
           <td>
@@ -104,7 +144,11 @@
           </td>
           <td>{{ s.tipoIdentificacion }} {{ s.identificacion }}</td>
           <td>{{ s.telefono }}</td>
-          <td>{{ s.producto.nombre }}</td>
+          <td>
+            @for (item of s.items; track item.id) {
+              <div>{{ item.cantidad }}x {{ item.producto.nombre }}</div>
+            }
+          </td>
           <td class="der">{{ s.valorTotal | currency: 'USD' : 'symbol' : '1.0-2' }}</td>
           <td class="der">{{ s.abono | currency: 'USD' : 'symbol' : '1.0-2' }}</td>
           <td class="der">{{ s.valorTotal - s.abono | currency: 'USD' : 'symbol' : '1.0-2' }}</td>
@@ -113,7 +157,7 @@
             <button class="peligro" (click)="eliminar(s)">Eliminar</button>
           </td>
         </tr>
-      } @empty {
+      } @else {
         <tr><td colspan="9" class="vacio">No hay separados registrados</td></tr>
       }
     </tbody>

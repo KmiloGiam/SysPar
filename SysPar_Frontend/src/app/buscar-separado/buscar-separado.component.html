@@ -1,0 +1,125 @@
+<h1>Buscar separado</h1>
+
+@if (error) {
+  <div class="error">{{ error }}</div>
+}
+@if (mensaje) {
+  <div class="ok">{{ mensaje }}</div>
+}
+
+<form class="card buscador" (ngSubmit)="buscar()">
+  <input name="termino" [(ngModel)]="termino" (ngModelChange)="alEscribir($event)"
+    placeholder="Escribe un nombre o número de identificación..." autocomplete="off" autofocus />
+  <button type="button" (click)="limpiar()">Limpiar</button>
+</form>
+
+@if (buscado) {
+  @if (resultados.length === 0) {
+    <div class="card vacio">No se encontraron separados para "{{ termino }}"</div>
+  }
+  @for (s of resultados; track s.id) {
+    <div class="card resultado"
+      [class.estado-pagado]="saldo(s) <= 0"
+      [class.estado-abonado]="s.abono > 0 && saldo(s) > 0"
+      [class.estado-pendiente]="s.abono === 0">
+      <div class="cabecera">
+        <div>
+          <h2>{{ s.nombreComprador }}</h2>
+          <div class="sub">{{ s.tipoIdentificacion }} {{ s.identificacion }} · {{ s.telefono }}</div>
+          <div class="sub">{{ s.direccion }}</div>
+        </div>
+        <div class="estado-col">
+          @if (saldo(s) <= 0) {
+            <span class="badge pagado">Completamente pagado</span>
+          } @else if (s.abono > 0) {
+            <span class="badge abonado">Abonado</span>
+          } @else {
+            <span class="badge pendiente">Sin abonos</span>
+          }
+          <div class="sub">{{ s.fecha | date: 'dd/MM/yyyy' }}</div>
+        </div>
+      </div>
+      <div class="detalle">
+        <span>Productos:
+          @for (item of s.items; track item.id; let last = $last) {
+            <b>{{ item.cantidad }}x {{ item.producto.nombre }}</b>@if (!last) {, }
+          }
+        </span>
+        <span>Valor: <b>{{ s.valorTotal | currency: 'USD' : 'symbol' : '1.0-2' }}</b></span>
+        <span>Abonado: <b>{{ s.abono | currency: 'USD' : 'symbol' : '1.0-2' }}</b></span>
+        <span>Saldo: <b>{{ saldo(s) | currency: 'USD' : 'symbol' : '1.0-2' }}</b></span>
+      </div>
+      @if (s.caracteristicas) {
+        <div class="notas"><b>Características:</b> {{ s.caracteristicas }}</div>
+      }
+
+      <div class="historial">
+        <b>Historial de abonos</b>
+        @if (s.abonos.length === 0) {
+          <div class="sub">Aún no hay abonos registrados</div>
+        } @else {
+          <table>
+            <thead><tr><th>Fecha</th><th>Nota</th><th class="der">Monto</th></tr></thead>
+            <tbody>
+              @for (a of s.abonos; track a.id) {
+                <tr>
+                  <td>{{ a.fecha | date: 'dd/MM/yyyy HH:mm' }}</td>
+                  <td>{{ a.nota }}</td>
+                  <td class="der">{{ a.monto | currency: 'USD' : 'symbol' : '1.0-2' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+      </div>
+
+      <div class="acciones">
+        <button class="primario" [disabled]="saldo(s) === 0" (click)="abrirAbono(s)">Registrar abono</button>
+        <button (click)="abrirEditar(s)">Editar datos</button>
+        <button class="peligro" (click)="eliminar(s)">Eliminar</button>
+      </div>
+
+      @if (abonandoId === s.id) {
+        <form class="panel" (ngSubmit)="registrarAbono(s)">
+          <label>
+            Monto (saldo: {{ saldo(s) | currency: 'USD' : 'symbol' : '1.0-2' }})
+            <input name="monto" type="text" inputmode="numeric" appMiles placeholder="Ej: 50.000" [(ngModel)]="montoAbono" />
+          </label>
+          <label>
+            Nota (opcional)
+            <input name="nota" [(ngModel)]="notaAbono" />
+          </label>
+          <div class="acciones">
+            <button type="submit" class="primario">Guardar abono</button>
+            <button type="button" (click)="abonandoId = null">Cancelar</button>
+          </div>
+        </form>
+      }
+
+      @if (editandoId === s.id) {
+        <form class="panel" (ngSubmit)="guardarEdicion(s)">
+          <div class="fila">
+            <label>Nombre del comprador <input name="n" [(ngModel)]="edit.nombreComprador" /></label>
+            <label>Tipo
+              <select name="t" [(ngModel)]="edit.tipoIdentificacion">
+                @for (t of tipos; track t) { <option [value]="t">{{ t }}</option> }
+              </select>
+            </label>
+            <label>Identificación <input name="i" [(ngModel)]="edit.identificacion" /></label>
+          </div>
+          <div class="fila">
+            <label>Dirección <input name="d" [(ngModel)]="edit.direccion" /></label>
+            <label>Teléfono <input name="tel" [(ngModel)]="edit.telefono" /></label>
+          </div>
+          <label>Características extra
+            <textarea name="c" rows="3" [(ngModel)]="edit.caracteristicas"></textarea>
+          </label>
+          <div class="acciones">
+            <button type="submit" class="primario">Guardar cambios</button>
+            <button type="button" (click)="editandoId = null">Cancelar</button>
+          </div>
+        </form>
+      }
+    </div>
+  }
+}

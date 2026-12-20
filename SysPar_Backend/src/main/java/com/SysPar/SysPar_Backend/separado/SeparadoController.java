@@ -38,21 +38,46 @@ public class SeparadoController {
 		return repository.findAll();
 	}
 
+	@GetMapping("/buscar")
+	public List<Separado> buscar(@org.springframework.web.bind.annotation.RequestParam String q) {
+		String t = q.trim();
+		if (t.isEmpty()) {
+			return List.of();
+		}
+		return repository.findByNombreCompradorContainingIgnoreCaseOrIdentificacionContainingIgnoreCase(t, t);
+	}
+
 	@PostMapping
 	public ResponseEntity<?> crear(@Valid @RequestBody SeparadoRequest req) {
-		Producto producto = productos.findById(req.productoId()).orElse(null);
-		if (producto == null) {
-			return ResponseEntity.badRequest().body("El producto no existe");
-		}
-		if (req.abono() > producto.getValor()) {
-			return ResponseEntity.badRequest().body("El abono no puede superar el valor del producto");
-		}
 		Separado s = new Separado();
-		s.setProducto(producto);
-		s.setValorTotal(producto.getValor());
+		String errorItems = aplicarItems(s, req.items());
+		if (errorItems != null) {
+			return ResponseEntity.badRequest().body(errorItems);
+		}
+		double inicial = req.abono() == null ? 0.0 : req.abono();
+		if (inicial > s.getValorTotal()) {
+			return ResponseEntity.badRequest().body("El abono no puede superar el valor total");
+		}
 		s.setFecha(LocalDate.now());
 		aplicar(s, req);
+		if (inicial > 0) {
+			s.agregarAbono(new Abono(s, inicial, "Abono inicial"));
+		}
 		return ResponseEntity.status(HttpStatus.CREATED).body(repository.save(s));
+	}
+
+	@PostMapping("/{id}/abonos")
+	public ResponseEntity<?> abonar(@PathVariable Long id, @Valid @RequestBody AbonoRequest req) {
+		Separado s = repository.findById(id).orElse(null);
+		if (s == null) {
+			return ResponseEntity.notFound().build();
+		}
+		double saldo = s.getValorTotal() - s.getAbono();
+		if (req.monto() > saldo) {
+			return ResponseEntity.badRequest().body("El abono supera el saldo pendiente");
+		}
+		s.agregarAbono(new Abono(s, req.monto(), req.nota()));
+		return ResponseEntity.ok(repository.save(s));
 	}
 
 	@PutMapping("/{id}")
@@ -61,20 +86,38 @@ public class SeparadoController {
 		if (s == null) {
 			return ResponseEntity.notFound().build();
 		}
-		Producto producto = productos.findById(req.productoId()).orElse(null);
-		if (producto == null) {
-			return ResponseEntity.badRequest().body("El producto no existe");
+		String errorItems = aplicarItems(s, req.items());
+		if (errorItems != null) {
+			return ResponseEntity.badRequest().body(errorItems);
 		}
-		// Si cambia el producto, se toma el valor actual del nuevo producto
-		if (!producto.getId().equals(s.getProducto().getId())) {
-			s.setProducto(producto);
-			s.setValorTotal(producto.getValor());
-		}
-		if (req.abono() > s.getValorTotal()) {
-			return ResponseEntity.badRequest().body("El abono no puede superar el valor del producto");
+		if (s.getAbono() > s.getValorTotal()) {
+			return ResponseEntity.badRequest().body("El valor total no puede ser menor a lo ya abonado");
 		}
 		aplicar(s, req);
 		return ResponseEntity.ok(repository.save(s));
+	}
+
+	private String aplicarItems(Separado s, List<SeparadoItemRequest> reqItems) {
+		var preciosPrevios = new java.util.HashMap<Long, Double>();
+		for (SeparadoItem item : s.getItems()) {
+			preciosPrevios.put(item.getProducto().getId(), item.getValorUnitario());
+		}
+		var nuevos = new java.util.ArrayList<SeparadoItem>();
+		double total = 0.0;
+		for (SeparadoItemRequest reqItem : reqItems) {
+			Producto p = productos.findById(reqItem.productoId()).orElse(null);
+			if (p == null) {
+				return "Uno de los productos no existe";
+			}
+			double unitario = preciosPrevios.getOrDefault(p.getId(), p.getValor());
+			nuevos.add(new SeparadoItem(s, p, reqItem.cantidad(), unitario));
+			total += unitario * reqItem.cantidad();
+		}
+		s.getItems().clear();
+		s.getItems().addAll(nuevos);
+		s.setProducto(nuevos.get(0).getProducto());
+		s.setValorTotal(total);
+		return null;
 	}
 
 	@DeleteMapping("/{id}")
@@ -93,6 +136,5 @@ public class SeparadoController {
 		s.setDireccion(req.direccion());
 		s.setTelefono(req.telefono());
 		s.setCaracteristicas(req.caracteristicas());
-		s.setAbono(req.abono());
 	}
 }
