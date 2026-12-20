@@ -15,3 +15,11 @@ th, td { padding: .65rem .5rem; border-bottom: 1px solid #e2e8f0; text-align: le
 .tag { padding: .15rem .6rem; border-radius: 999px; background: #dbeafe; color: #1d4ed8; font-size: .8rem; }
 .tag.rep { background: #fef3c7; color: #b45309; }
 .error { background: #fee2e2; color: #b91c1c; padding: .75rem 1rem; border-radius: 6px; margin-bottom: 1rem; }
+.buscador { display: flex; gap: .5rem; margin-bottom: 1rem; }
+.buscador input { flex: 1; }
+input.inline, select.inline { width: 100%; box-sizing: border-box; padding: .35rem .5rem; font-size: .95rem; }
+button.sec { margin-left: .35rem; }
+.paginacion { display: flex; justify-content: space-between; align-items: center; margin-top: 1rem; padding-top: .75rem; border-top: 1px solid #e2e8f0; color: #334155; font-size: .95rem; font-weight: 500; }
+.paginacion button { background: #2563eb; border-color: #2563eb; color: #fff; font-weight: 600; padding: .55rem 1.15rem; }
+.paginacion button:hover:not(:disabled) { background: #1d4ed8; border-color: #1d4ed8; }
+.paginacion button:disabled { background: #e2e8f0; border-color: #cbd5e1; color: #94a3b8; cursor: not-allowed; }

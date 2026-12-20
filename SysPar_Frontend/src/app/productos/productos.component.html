@@ -4,8 +4,8 @@
   <div class="error">{{ error }}</div>
 }
 
-<form class="card form" (ngSubmit)="guardar()">
-  <h2>{{ editandoId !== null ? 'Editar producto' : 'Nuevo producto' }}</h2>
+<form class="card form" (ngSubmit)="crear()">
+  <h2>Nuevo producto</h2>
   <div class="fila">
     <label>
       Nombre
@@ -21,18 +21,22 @@
     </label>
     <label>
       Valor
-      <input name="valor" type="number" min="0" step="any" [(ngModel)]="form.valor" required />
+      <input name="valor" type="text" inputmode="numeric" appMiles placeholder="Ej: 500.000" [(ngModel)]="form.valor" required />
     </label>
   </div>
   <div class="acciones">
-    <button type="submit" class="primario">{{ editandoId !== null ? 'Actualizar' : 'Crear' }}</button>
-    @if (editandoId !== null) {
-      <button type="button" (click)="cancelar()">Cancelar</button>
-    }
+    <button type="submit" class="primario">Crear</button>
   </div>
 </form>
 
 <div class="card">
+  <div class="buscador">
+    <input name="busqueda" [(ngModel)]="busqueda" (ngModelChange)="alBuscar()" placeholder="Buscar producto por nombre..." autocomplete="off" />
+    @if (busqueda) {
+      <button type="button" (click)="busqueda = ''; alBuscar()">Limpiar</button>
+    }
+  </div>
+
   <table>
     <thead>
       <tr>
@@ -43,19 +47,51 @@
       </tr>
     </thead>
     <tbody>
-      @for (p of productos; track p.id) {
+      @for (p of productosPaginados; track p.id) {
+        @if (editandoId === p.id) {
+          <tr>
+            <td><input class="inline" name="editNombre" [(ngModel)]="editForm.nombre" /></td>
+            <td>
+              <select class="inline" name="editCategoria" [(ngModel)]="editForm.categoria">
+                @for (c of categorias; track c.valor) {
+                  <option [value]="c.valor">{{ c.etiqueta }}</option>
+                }
+              </select>
+            </td>
+            <td class="der">
+              <input class="inline der" name="editValor" type="text" inputmode="numeric" appMiles [(ngModel)]="editForm.valor" />
+            </td>
+            <td class="der">
+              <button class="primario" (click)="guardarEdicion(p)">Guardar</button>
+              <button class="sec" (click)="cancelarEdicion()">Cancelar</button>
+            </td>
+          </tr>
+        } @else {
+          <tr>
+            <td>{{ p.nombre }}</td>
+            <td><span class="tag" [class.rep]="p.categoria === 'REPUESTO'">{{ p.categoria === 'BICICLETA' ? 'Bicicleta' : 'Repuesto' }}</span></td>
+            <td class="der">{{ p.valor | currency: 'USD' : 'symbol' : '1.0-2' }}</td>
+            <td class="der">
+              <button (click)="editar(p)">Editar</button>
+              <button class="peligro" (click)="eliminar(p)">Eliminar</button>
+            </td>
+          </tr>
+        }
+      } @empty {
         <tr>
-          <td>{{ p.nombre }}</td>
-          <td><span class="tag" [class.rep]="p.categoria === 'REPUESTO'">{{ p.categoria === 'BICICLETA' ? 'Bicicleta' : 'Repuesto' }}</span></td>
-          <td class="der">{{ p.valor | currency: 'USD' : 'symbol' : '1.0-2' }}</td>
-          <td class="der">
-            <button (click)="editar(p)">Editar</button>
-            <button class="peligro" (click)="eliminar(p)">Eliminar</button>
+          <td colspan="4" class="vacio">
+            {{ busqueda ? 'No hay productos que coincidan' : 'No hay productos registrados' }}
           </td>
         </tr>
-      } @empty {
-        <tr><td colspan="4" class="vacio">No hay productos registrados</td></tr>
       }
     </tbody>
   </table>
+
+  @if (productosFiltrados.length > tamanoPagina) {
+    <div class="paginacion">
+      <button type="button" [disabled]="pagina === 1" (click)="cambiarPagina(-1)">Anterior</button>
+      <span>Página {{ pagina }} de {{ totalPaginas }} ({{ productosFiltrados.length }} productos)</span>
+      <button type="button" [disabled]="pagina === totalPaginas" (click)="cambiarPagina(1)">Siguiente</button>
+    </div>
+  }
 </div>

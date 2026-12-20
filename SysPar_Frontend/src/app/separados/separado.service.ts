@@ -5,20 +5,41 @@ import { Producto } from '../productos/producto.service';
 
 export type TipoIdentificacion = 'CC' | 'CE' | 'TI' | 'NIT' | 'PASAPORTE' | 'PPT';
 
+export interface SeparadoItemRequest {
+  productoId: number;
+  cantidad: number;
+}
+
+export interface SeparadoItem {
+  id?: number;
+  producto: Producto;
+  cantidad: number;
+  valorUnitario: number;
+}
+
 export interface SeparadoRequest {
-  productoId: number | null;
+  items: SeparadoItemRequest[];
   nombreComprador: string;
   tipoIdentificacion: TipoIdentificacion;
   identificacion: string;
   direccion: string;
   telefono: string;
   caracteristicas: string;
-  abono: number;
+  abono: number | null;
 }
 
-export interface Separado extends Omit<SeparadoRequest, 'productoId'> {
+export interface Abono {
   id: number;
-  producto: Producto;
+  monto: number;
+  fecha: string;
+  nota: string | null;
+}
+
+export interface Separado extends Omit<SeparadoRequest, 'items' | 'abono'> {
+  id: number;
+  items: SeparadoItem[];
+  abono: number;
+  abonos: Abono[];
   valorTotal: number;
   fecha: string;
 }
@@ -30,6 +51,14 @@ export class SeparadoService {
 
   listar(): Observable<Separado[]> {
     return this.http.get<Separado[]>(this.url);
+  }
+
+  buscar(q: string): Observable<Separado[]> {
+    return this.http.get<Separado[]>(`${this.url}/buscar`, { params: { q } });
+  }
+
+  abonar(id: number, monto: number, nota: string): Observable<Separado> {
+    return this.http.post<Separado>(`${this.url}/${id}/abonos`, { monto, nota });
   }
 
   crear(s: SeparadoRequest): Observable<Separado> {
